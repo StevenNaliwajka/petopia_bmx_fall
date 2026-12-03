@@ -142,7 +142,7 @@ so gm_skatepark keeps its city too.
 **The test server runs it as `test_petopia_bmx_fall`**, never under the
 production name: a player who has downloaded Petopia's copy must never be
 told by the test server that their map "differs from the server's", or the
-other way round. `tools/deploy-test.sh` deploys this repository to test-gmod,
+other way round. `tools/deploy-test.sh` deploys this repository to the test server,
 renaming the BSP, its .nav and its thumbnail on the way in; the city is keyed
 by both names, and the server's systemd drop-in (`gmod.service.d/map.conf`)
 names `test_petopia_bmx_fall`. Per-map data (scores, radio placement) is kept

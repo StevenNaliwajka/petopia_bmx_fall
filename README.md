@@ -13,14 +13,14 @@ walls to z 528, sky to z 1720). Every brush is our own; no other map's content.
 | `mapsrc/build_vmf.py` | The map, as code: writes `mapsrc/petopia_bmx_fall.vmf` (deterministic, stdlib only). |
 | `mapsrc/city_lamps.txt` | The city's street lamp heads (from `tools/city/lamps.lua`); each one is a baked light in the BSP. |
 | `tools/build-map.sh` | VMF -> vbsp -> vvis -> vrad (`-both`, 2 threads) under wine -> `maps/petopia_bmx_fall.bsp`. `-final` for final-quality light. |
-| `maps/petopia_bmx_fall.bsp` | The compiled map (base HL2/GMod materials only). |
+| `maps/petopia_bmx_fall.bsp` | The compiled map (base HL2/GMod materials only). It is committed, so playing or hosting the map needs no rebuild. |
 | `maps/thumb/petopia_bmx_fall.png` | The map icon (Peter on his BMX against a fall sunset). |
 | `lua/autorun/petopia_bmx_fall.lua` | The map's Lua: loads the city below. |
 | `lua/petopia_bmx_fall/` | The city around the park: buildings, skyline, viaducts and trains, billboards, greenery, and the late-autumn mood (sky, haze, lamps, falling leaves). See [docs/CITY.md](docs/CITY.md). |
 | `lua/entities/bmx_city_solid/` | The city's colliders (viaducts, piers, planting beds). |
 | `tools/city/` | Offline preview of the city layout. |
 | `tests/` | The city's tests, run on the BMX addon's offline harness. |
-| `maps/petopia_bmx_fall.nav` | the navmesh: 360 areas, made by the BMX addon's `bmx_nav_build` (rebuild it after any change to the BSP) |
+| `maps/petopia_bmx_fall.nav` | the navmesh: 371 areas, made by the BMX addon's `bmx_nav_build` (rebuild it after any change to the BSP) |
 
 ## Official server
 
@@ -37,9 +37,9 @@ Found a bug or have an idea? [Open an issue on GitHub](https://github.com/Steven
 
 | Piece | Repository | What it is |
 |---|---|---|
-| **BMX** | gmod/gmod-bmx | The vehicle mod (Workshop 3814420080). |
-| **BMX (Mode)** | gmod/gmod-bmx-mode | The gamemode: games, scores, the trick bot. |
-| **petopia_bmx_fall** | gmod/petopia_bmx_fall (this) | The map: the BSP and its city. |
+| **BMX** | [gmod-bmx](https://github.com/StevenNaliwajka/gmod-bmx) | The vehicle mod (Workshop 3814420080). |
+| **BMX (Mode)** | [gmod-bmx-mode](https://github.com/StevenNaliwajka/gmod-bmx-mode) | The gamemode: games, scores, the trick bot. |
+| **petopia_bmx_fall** | [petopia_bmx_fall](https://github.com/StevenNaliwajka/petopia_bmx_fall) (this) | The map: the BSP and its city. |
 
 The map needs neither of the others to load; the city's settings show up in
 Options > BMX when the BMX addon is installed. Install the whole repository as
@@ -107,6 +107,9 @@ that light as a map of the park.
 
 ## Rebuilding
 
+Only needed to change the map: the compiled `maps/petopia_bmx_fall.bsp` ships in
+this repository.
+
     tools/build-map.sh          # ~40 s
     tools/build-map.sh -final
 
@@ -122,3 +125,7 @@ any floor or wall face would go. Then regenerate SkateGM's surface patches
 (SkateGM, above). The light (sun, sky fill, the west-wall fill row,
 lamps, exposure) is at the top of the same file. If the city's lamps move, run
 `lua5.1 tools/city/lamps.lua > mapsrc/city_lamps.txt` and rebuild.
+
+## License
+
+MIT (see [LICENSE](LICENSE)).

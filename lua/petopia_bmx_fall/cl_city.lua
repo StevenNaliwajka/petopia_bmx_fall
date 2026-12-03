@@ -352,7 +352,7 @@ end
 -- that goes out of hearing gives its channel back silenced and paused, the
 -- next train takes it. Never stop one and open another: the engine keeps
 -- ~7 MB of every channel it ever opened, stopped or not (measured 10-08 on
--- the marionette client: a new channel a train, ~7 a minute, grew the
+-- the GPU test client: a new channel a train, ~7 a minute, grew the
 -- 32-bit client ~50 MB a minute until it ran out of address space; a
 -- forced collectgarbage freed none of it).
 City.SOUND_POOL = 4

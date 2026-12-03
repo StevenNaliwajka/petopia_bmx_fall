@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# Deploy this map addon to the test server, test-gmod, under the TEST name.
+# Deploy this map addon to a test server under the TEST name. Maintainer-only: it needs
+# root ssh to that server.
 #
-#   tools/deploy-test.sh [ref]        default: origin/main
+#   TEST_GMOD_HOST=<ssh target, as root> tools/deploy-test.sh [ref]     default ref: origin/main
+#
+# TEST_GMOD_HOST (required) is the ssh target; TEST_GMOD_RCON_HOST (default: TEST_GMOD_HOST's
+# host part) and TEST_GMOD_RCON_PORT (default 27016) are where RCON_PASSWORD is sent.
 #
 # The test server runs the map as test_petopia_bmx_fall, never petopia_bmx_fall:
 # the production servers (Petopia) run petopia_bmx_fall, and a player who has
@@ -15,7 +19,9 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REF="${1:-origin/main}"
-HOST="${TEST_GMOD_HOST:-root@test-gmod.naliwajka.com}"
+HOST="${TEST_GMOD_HOST:?set TEST_GMOD_HOST to the ssh target of the test server, as root}"
+RCON_HOST="${TEST_GMOD_RCON_HOST:-${HOST#*@}}"
+RCON_PORT="${TEST_GMOD_RCON_PORT:-27016}"
 NAME=petopia_bmx_fall
 TEST=test_petopia_bmx_fall
 cd "$ROOT"
@@ -33,9 +39,9 @@ rm -f \$GM/maps/$TEST.bsp.ztmp \$GM/maps/$NAME.bsp.ztmp
 grep -q 'GMOD_MAP=$TEST' /etc/systemd/system/gmod.service.d/map.conf || echo 'map.conf does not name $TEST' >&2
 echo deployed $SHA as $TEST"
 if [ -n "${RCON_PASSWORD:-}" ]; then
-  python3 -I - "$TEST" <<'PY' || true
+  python3 -I - "$TEST" "$RCON_HOST" "$RCON_PORT" <<'PY' || true
 import socket, struct, sys, os
-s = socket.create_connection(("test-gmod.naliwajka.com", 27016), 10)
+s = socket.create_connection((sys.argv[2], int(sys.argv[3])), 10)
 def send(i, t, b): b = b.encode() + b"\0\0"; s.sendall(struct.pack("<iii", len(b) + 8, i, t) + b)
 send(1, 3, os.environ["RCON_PASSWORD"]); send(2, 2, "changelevel " + sys.argv[1]); print("changelevel", sys.argv[1])
 PY
