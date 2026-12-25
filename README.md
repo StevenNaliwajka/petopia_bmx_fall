@@ -16,10 +16,11 @@ walls to z 528, sky to z 1720). Every brush is our own; no other map's content.
 | `maps/petopia_bmx_fall.bsp` | The compiled map (base HL2/GMod materials only). It is committed, so playing or hosting the map needs no rebuild. |
 | `maps/thumb/petopia_bmx_fall.png` | The map icon (Peter on his BMX against a fall sunset). |
 | `lua/autorun/petopia_bmx_fall.lua` | The map's Lua: loads the city below. |
-| `lua/petopia_bmx_fall/` | The city around the park: buildings, skyline, viaducts and trains, billboards, greenery, and the late-autumn mood (sky, haze, lamps, falling leaves). See [docs/CITY.md](docs/CITY.md). |
+| `lua/petopia_bmx_fall/` | The city around the park: buildings, skyline, viaducts and trains, billboards, greenery, and the late-autumn mood (sky, haze, lamps, falling leaves, quiet sounds). See [docs/CITY.md](docs/CITY.md). |
 | `lua/entities/bmx_city_solid/` | The city's colliders (viaducts, piers, planting beds). |
+| `sound/petopia/` | The city's ambience: wind, far traffic, leaves, bird and crow calls. Computed, not recorded, by `tools/sound/make_sounds.py`. |
 | `tools/city/` | Offline preview of the city layout. |
-| `tests/` | The city's tests, run on the BMX addon's offline harness. |
+| `tests/` | The city's tests, run on the BMX addon's offline harness: `tools/run-tests.sh` (GitLab runs it on every push). |
 | `maps/petopia_bmx_fall.nav` | the navmesh: 371 areas, made by the BMX addon's `bmx_nav_build` (rebuild it after any change to the BSP) |
 
 ## Official server
@@ -43,7 +44,7 @@ Found a bug or have an idea? [Open an issue on GitHub](https://github.com/Steven
 
 The map needs neither of the others to load; the city's settings show up in
 Options > BMX when the BMX addon is installed. Install the whole repository as
-a folder in `garrysmod/addons/` (it has `maps/` and `lua/`), and start with
+a folder in `garrysmod/addons/` (it has `maps/`, `lua/` and `sound/`), and start with
 `+map petopia_bmx_fall` (with `+gamemode bmx` for the full BMX server).
 
 ## SkateGM

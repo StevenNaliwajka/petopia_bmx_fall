@@ -211,7 +211,9 @@ function City.TrainsAt(l, t)
     local run = (len + 2 * l.runout + train) / l.speed
     local since = t - l.offset
     local out = {}
-    for cycle = math.ceil((since - run) / l.period), math.floor(since / l.period) do
+    -- + 0: LuaJIT (the game) counts from the -0 that ceil gives here, and the first
+    -- train would be keyed "line:-0" for part of its run and "line:0" for the rest
+    for cycle = math.ceil((since - run) / l.period) + 0, math.floor(since / l.period) do
         local phase = since - cycle * l.period
         if phase >= 0 and phase <= run then
             out[#out + 1] = { head = -l.runout + phase * l.speed, dir = (cycle % 2 == 0) and 1 or -1,

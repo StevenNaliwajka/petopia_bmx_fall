@@ -877,7 +877,10 @@ T.test("at join the city is built a slice at a time: the same city, small slices
             AdvanceVertex = function() end,
             End = function() open = false end,
         }
-        env.SysTime = os.clock
+        -- a clock that moves a millisecond every time it is read, not the box's: a step
+        -- below is then always one slice, however fast or busy the box is
+        local ms = 0
+        env.SysTime = function() ms = ms + 1 return ms / 1000 end
         return env, function() return open end, function() return quads end
     end
     -- the whole build, as bmx_city_rebuild and the other tests have it
@@ -892,16 +895,20 @@ T.test("at join the city is built a slice at a time: the same city, small slices
     T.ok(City.Building(), "building")
     local job = City.BuildJob()
     local k, worst, total, steps, openAtYield = 0, 0, 0, 0, 0
+    -- (compiled code is not counted: with LuaJIT's compiler on, what is counted hung on what
+    -- it had got round to compiling, and one run in three failed)
+    if rawget(_G, "jit") then jit.off() jit.flush() end
     debug.sethook(job, function() k = k + 1 end, "", 1000)
     while City.Building() and steps < 20000 do
         k = 0
-        City.BuildStep(0.001)                        -- about one resume a step
+        City.BuildStep(0.001)                        -- one resume a step
         steps = steps + 1
         worst, total = math.max(worst, k), total + k
         if isOpen() then openAtYield = openAtYield + 1 end
         -- the meshes appear all at once (the trees follow a few frames later)
         if City.meshes and #City.meshes ~= meshesA then T.ok(false, "drawn half built: " .. #City.meshes) break end
     end
+    if rawget(_G, "jit") then jit.on() end
     T.ok(not City.Building(), "finished, in " .. steps .. " steps")
     T.ok(steps > 50, "over many frames, not one")
     T.eq(openAtYield, 0, "never left a mesh open between frames")

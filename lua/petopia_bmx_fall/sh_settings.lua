@@ -35,6 +35,10 @@ client{ name = "bmx_city_mood", kind = "bool", default = true, category = "world
 client{ name = "bmx_city_leaves", kind = "bool", default = true, category = "world",
     label = "Falling leaves",
     help = "Leaves letting go of the trees and drifting down on the wind." }
+client{ name = "bmx_city_ambience", kind = "bool", default = true, category = "world",
+    label = "City sounds",
+    help = "The wind in the trees, traffic a few blocks away, leaves blowing past, and a bird or a crow now and then. "
+        .. "They belong to the late-autumn sky: with that off, the city is silent too." }
 server{ name = "bmx_city", kind = "bool", default = true, category = "world",
     label = "Build the city",
     help = "Build the city around the park on maps that have one. Takes effect on the next map change." }

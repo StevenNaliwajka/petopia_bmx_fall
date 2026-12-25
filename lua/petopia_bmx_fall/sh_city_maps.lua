@@ -359,6 +359,15 @@ BMX.City.Maps.gm_skatepark = {
         -- the signs are lit, not glowing: this much of full brightness in
         -- the open, more within reach of a street lamp
         signLight = 0.66, signLampLight = 0.3, signLampRadius = 560, signShadow = { 26, 15, 10 },
+        -- what it sounds like (cl_city_mood.lua, Ambience): each loop's volume
+        -- (a train overhead is 1), how loud the calls are, and the shortest and
+        -- longest wait in seconds between two calls and two gusts. The traffic
+        -- is a few blocks beyond the north wall.
+        ambience = {
+            wind = 0.2, traffic = 0.13, leaves = 0.26, birds = 0.4,
+            trafficAt = { 1700, 6500, 300 },
+            birdEvery = { 9, 30 }, gustEvery = { 14, 38 },
+        },
     },
 }
 

@@ -2,7 +2,7 @@
     lua/petopia_bmx_fall/cl_city_mood.lua
 
     The hour and the season of a map's city: a late autumn afternoon on
-    gm_skatepark. Everything here is client-side looks, nothing else:
+    gm_skatepark. Everything here is client-side looks and sound, nothing else:
 
         sky        the map's bright noon sky drawn over with a low golden one
         haze       warm fog that softens the skyline into the distance
@@ -11,6 +11,8 @@
                    few, so riders and ramps under them are lit
         leaves     the odd leaf letting go of a tree and drifting down on the
                    wind, settling on the ground for a while
+        ambience   the wind in those trees, far traffic, a gust of leaves
+                   brushing past, and now and then a bird or a crow
 
     The map's definition (sh_city_maps.lua) says what: its `mood` table. A
     map with no mood gets none of this.
@@ -18,12 +20,14 @@
     Convars (client):
         bmx_city_mood     1  sky, haze, grade and lamp lights
         bmx_city_leaves   1  falling leaves
+        bmx_city_ambience 1  wind, far traffic, leaves and bird calls
 ----------------------------------------------------------------------------]]
 
 local City = BMX.City
 
 local cvMood = CreateClientConVar("bmx_city_mood", "1", true, false, "BMX: the city's late-afternoon sky, haze and lamp light (1/0)")
 local cvLeaves = CreateClientConVar("bmx_city_leaves", "1", true, false, "BMX: leaves falling from the city's trees (1/0)")
+local cvAmbience = CreateClientConVar("bmx_city_ambience", "1", true, false, "BMX: the city's quiet sounds: wind, far traffic, leaves, birds (1/0)")
 
 local function mood()
     if not cvMood:GetBool() or not City.Enabled() then return nil end
@@ -208,7 +212,12 @@ local function trees()
     for _, p in ipairs(City.plants or {}) do if not p.still then out[#out + 1] = p end end
     return out
 end
+-- the list for the plants there are now, made again only when they are
 local treeList, treeFor
+local function treesNow()
+    if treeFor ~= City.plants then treeList, treeFor = trees(), City.plants end
+    return treeList
+end
 
 function City.SpawnLeaf(tree, rnd, ground)
     rnd = rnd or math.random
@@ -256,7 +265,7 @@ hook.Add("Think", "BMXCityLeaves", function()
         if #City._leaves > 0 then City._leaves = {} end
         return
     end
-    if treeFor ~= City.plants then treeList, treeFor = trees(), City.plants end
+    local treeList = treesNow()
     local t = CurTime()
     local dt = math.min(FrameTime(), 0.1)
     City.StepLeaves(City._leaves, dt, t)
@@ -307,3 +316,190 @@ hook.Add("PostDrawTranslucentRenderables", "BMXCityLeaves", function(depth, sky,
     end
     mesh.End()
 end)
+
+--------------------------------------------------------------------------
+-- Ambience: what the city sounds like when no train is passing. Three quiet
+-- loops, placed in the world: the wind (in the trees, on the side they are),
+-- the traffic (from beyond the walls, the map's `traffic` point), and a gust
+-- of leaves that crosses the park past the rider. Over them a bird in one of
+-- the trees now and then, or a crow over the roofs. The files are made by
+-- tools/sound/make_sounds.py; how loud and how often is the map's
+-- `mood.ambience`.
+--
+-- THREE CHANNELS, EVER. The engine keeps ~7 MB of every channel it opened,
+-- stopped or not (cl_city.lua, SOUND_POOL), so each loop has one channel,
+-- opened the first time it is wanted and from then on only paused and played
+-- again, whatever the settings or a cleanup do. One that failed to open is not
+-- asked for again. The calls are the engine's own short sounds (sound.Play):
+-- they hold no channel.
+--------------------------------------------------------------------------
+City.AmbienceLoops = {
+    wind = "sound/petopia/wind_trees.wav",
+    traffic = "sound/petopia/traffic.wav",
+    leaves = "sound/petopia/leaves.wav",
+}
+City.BirdCalls = { "petopia/bird1.wav", "petopia/bird2.wav", "petopia/bird3.wav" }
+City.CrowCalls = { "petopia/crow1.wav", "petopia/crow2.wav" }
+-- the order they are looked after in: the leaves' gust also lifts the wind
+local LOOPS = { "leaves", "wind", "traffic" }
+
+City._ambience = City._ambience or {}       -- name -> { ch, vol, pos }: a loop asked for, once
+
+local STEP = 0.1            -- seconds between updates: slow fades need no more
+local FADE = 0.35 * STEP    -- the most a loop's volume moves in one
+local GUST_TIME = 6         -- seconds a gust takes to cross
+local GUST_PATH = 2600      -- and how far it runs, west to east
+local nextStep, nextCall, nextGust = 0, 0, 0
+local gustStart, gustX, gustY, gustZ    -- the gust under way, if any
+
+-- Where the wind is heard from: the middle of the trees, the near ones counting
+-- most, so it moves smoothly as the rider does and never jumps from tree to
+-- tree; and how near they are, 0..1. Numbers, not a Vector: it runs all the time.
+function City.WindAt(list, ex, ey, ez)
+    local sum, x, y, z, near = 0, 0, 0, 0, 0
+    for i = 1, #list do
+        local c = list[i].center
+        local dx, dy, dz = c.x - ex, c.y - ey, c.z - ez
+        local w = 250000 / (dx * dx + dy * dy + dz * dz + 250000)     -- half at 500 u
+        sum = sum + w
+        x, y, z = x + c.x * w, y + c.y * w, z + c.z * w
+        if w > near then near = w end
+    end
+    if sum == 0 then return ex, ey, ez, 0 end
+    return x / sum, y / sum, z / sum, near
+end
+
+-- A gust `since` seconds old: how strong it is (0..1..0) and how far along its
+-- path (-0.5..0.5). Nil once it is over.
+function City.GustAt(since)
+    if since < 0 or since >= GUST_TIME then return nil end
+    local k = since / GUST_TIME
+    local s = math.sin(math.pi * k)
+    return s * s, k - 0.5
+end
+
+local function openLoop(name, x, y, z)
+    local s = { vol = 0, pos = Vector(x, y, z) }
+    City._ambience[name] = s
+    sound.PlayFile(City.AmbienceLoops[name], "3d noblock noplay", function(ch)
+        if not ch then return end
+        s.ch = ch
+        ch:EnableLooping(true)
+        -- full size anywhere in the park: how loud it is, is worked out here;
+        -- the leaves are a thing that passes, so those do fall off
+        ch:Set3DFadeDistance(name == "leaves" and 700 or 9000, 0)
+        ch:SetVolume(0)
+    end)
+end
+
+-- Bring a loop toward volume `want` at x, y, z. One at nothing is paused.
+local function setLoop(name, want, x, y, z)
+    local s = City._ambience[name]
+    local ch = s and s.ch
+    if not ch or not ch:IsValid() then return end
+    local vol = math.max(s.vol - FADE, math.min(s.vol + FADE, want))
+    if vol > 0 then
+        s.pos.x, s.pos.y, s.pos.z = x, y, z
+        ch:SetPos(s.pos)
+        if s.vol == 0 then ch:Play() end
+    elseif s.vol > 0 then
+        ch:Pause()
+    end
+    if vol ~= s.vol then ch:SetVolume(vol) end
+    s.vol = vol
+end
+
+-- Everything quiet at once, the channels kept.
+function City.AmbienceOff()
+    for _, s in pairs(City._ambience) do
+        if s.vol > 0 and s.ch and s.ch:IsValid() then s.ch:SetVolume(0) s.ch:Pause() end
+        s.vol = 0
+    end
+    gustStart = nil
+end
+
+-- A bird in a tree not too near, or (one call in three) a crow high over it.
+local function call(A, list, ex, ey)
+    local crow = math.random(3) == 1
+    local lo, hi = crow and 900 or 350, crow and 4500 or 2200
+    for _ = 1, 6 do
+        local c = list[math.random(#list)].center
+        local d = (c.x - ex) ^ 2 + (c.y - ey) ^ 2
+        if d > lo * lo and d < hi * hi then
+            local calls = crow and City.CrowCalls or City.BirdCalls
+            sound.Play(calls[math.random(#calls)], crow and Vector(c.x, c.y, c.z + 500) or c,
+                       crow and 88 or 78, math.random(94, 106), (A.birds or 0.4) * (0.7 + 0.3 * math.random()))
+            return
+        end
+    end
+end
+
+local cvDrawCity
+local function between(range, default)
+    local lo, hi = range and range[1] or default, range and range[2] or default * 2
+    return lo + math.random() * (hi - lo)
+end
+
+hook.Add("Think", "BMXCityAmbience", function()
+    local t = CurTime()
+    -- (more than a second to go is a clock that was set back, not a wait; twice the
+    -- same time, as in a paused game, is no new step)
+    if t < nextStep and nextStep - t < 1 then return end
+    nextStep = t + STEP
+    cvDrawCity = cvDrawCity or GetConVar("bmx_city_draw")
+    local m = cvAmbience:GetBool() and cvDrawCity:GetBool() and mood()
+    local A = m and m.ambience
+    if not A or not City.plants or not (sound and sound.PlayFile) then
+        City.AmbienceOff()
+        nextCall, nextGust = 0, 0
+        return
+    end
+    local list = treesNow()
+    local eye = EyePos()
+    local ex, ey, ez = eye.x, eye.y, eye.z
+    -- not all at once as the city comes up: the first call and gust are a wait away
+    if nextCall == 0 then
+        nextCall, nextGust = t + between(A.birdEvery, 10), t + between(A.gustEvery, 15)
+    end
+
+    -- one file opened in an update, never three in a frame
+    for i = 1, #LOOPS do
+        if not City._ambience[LOOPS[i]] then openLoop(LOOPS[i], ex, ey, ez) break end
+    end
+
+    -- the gust: it sets off up the wind of where the rider is now and keeps
+    -- to that line, so it goes by, and a rider who leaves it leaves it
+    if not gustStart and t >= nextGust then
+        gustStart, gustX, gustY, gustZ = t, ex, ey + (math.random() - 0.5) * 700, ez - 40
+    end
+    local gust, along = nil, nil
+    if gustStart then
+        gust, along = City.GustAt(t - gustStart)
+        if not gust then
+            gustStart = nil
+            nextGust = t + between(A.gustEvery, 15)
+        end
+    end
+    if gust then
+        setLoop("leaves", (A.leaves or 0) * gust, gustX + along * GUST_PATH, gustY, gustZ)
+    else
+        setLoop("leaves", 0, ex, ey, ez)
+    end
+
+    local wx, wy, wz, near = City.WindAt(list, ex, ey, ez)
+    setLoop("wind", (A.wind or 0) * (0.55 + 0.45 * near) * (0.8 + 0.5 * (gust or 0)), wx, wy, wz + 200)
+
+    local from = A.trafficAt
+    if from then setLoop("traffic", A.traffic or 0, from[1], from[2], from[3]) end
+
+    -- (no call on a client without the files, a server's own copy of the map not on
+    -- the Workshop: the engine would complain in the console at every one)
+    local wind = City._ambience.wind
+    if t >= nextCall and #list > 0 and wind and wind.ch then
+        nextCall = t + between(A.birdEvery, 10)
+        call(A, list, ex, ey)
+    end
+end)
+
+-- A map cleanup starts the place over: quiet, then the loops fade in again.
+hook.Add("PreCleanupMap", "BMXCityAmbience", City.AmbienceOff)

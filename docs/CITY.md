@@ -34,6 +34,7 @@ is a render hook and not entities.
 | `bmx_city_plants` | client | 1 | draw the trees and street lamps |
 | `bmx_city_mood` | client | 1 | the late-autumn sky, haze, colour grade and lamplight |
 | `bmx_city_leaves` | client | 1 | leaves falling from the trees |
+| `bmx_city_ambience` | client | 1 | the wind in the trees, far traffic, leaves blowing past, bird and crow calls (quiet too when the mood or the city is off) |
 
 Commands: `bmx_city_info` (what this map's city has), `bmx_city_rebuild`
 (admin; respawn the colliders after changing `bmx_city`), and
@@ -63,6 +64,14 @@ and `mood` tables).
   is), adds a thin warm haze and a slight warm grade, glows at the lamp
   heads, dynamic lights from the nearest lamps (models only), and the odd leaf
   falling and settling.
+- **The ambience** (`cl_city_mood.lua`, `mood.ambience`) is three quiet loops
+  and a few calls: the wind, heard from where the trees are, traffic beyond the
+  north wall, a gust of dry leaves that crosses the park past the rider every
+  half minute or so, and a bird or a crow now and then. Three sound channels at
+  most, opened once each and paused when not wanted, because the engine never
+  gives a channel's memory back. The files (`sound/petopia/`) are computed by
+  `tools/sound/make_sounds.py` (needs numpy); `--check` proves they are the
+  script's own output and that the loops have no seam.
 - **Signs are boards in cases, lit, not glowing**: every sign's artwork
   (board and frame) is painted once into its own render target and drawn as
   the open front of a steel case (`B:signCase`), so nothing shares its plane

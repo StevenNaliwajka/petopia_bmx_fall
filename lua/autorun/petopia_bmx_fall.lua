@@ -17,7 +17,7 @@
         sh_settings    the rows in the addon's settings list, if it is there
         sv_city        the colliders (bmx_city_solid) and admin commands
         cl_city        draws the city, runs the subway trains
-        cl_city_mood   its late-autumn sky, haze, lamp light, falling leaves
+        cl_city_mood   its late-autumn sky, haze, lamp light, falling leaves, ambience
         cl_skategm_patches  the pieces of the park's surface SkateGM leaves out
         cl_skategm     ...and the colliders, handed to SkateGM if it runs (Skate 3)
 ----------------------------------------------------------------------------]]
@@ -26,7 +26,7 @@ if SERVER then AddCSLuaFile() end
 
 BMX = BMX or {}
 PetopiaBMXFall = PetopiaBMXFall or {}
-PetopiaBMXFall.Version = "1.0.4"
+PetopiaBMXFall.Version = "1.1.0"
 
 local SHARED = {
     "petopia_bmx_fall/sh_city.lua",

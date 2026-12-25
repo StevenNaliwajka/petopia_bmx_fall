@@ -27,7 +27,7 @@ TEST=test_petopia_bmx_fall
 cd "$ROOT"
 git fetch -q origin
 SHA="$(git rev-parse "$REF")"
-git archive "$REF" lua maps addon.json | ssh "$HOST" "set -e
+git archive "$REF" lua maps sound addon.json | ssh "$HOST" "set -e
 A=/opt/gmod/garrysmod/addons; GM=/opt/gmod/garrysmod
 rm -rf \$A/.petopia_new; mkdir \$A/.petopia_new; tar -x -C \$A/.petopia_new
 cd \$A/.petopia_new/maps
