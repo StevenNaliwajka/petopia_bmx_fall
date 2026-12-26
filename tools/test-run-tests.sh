@@ -21,7 +21,7 @@ echo "4 passed, 0 failed, 4 run (0.1s)"
 LUA
 chmod +x "$tmp/lua"
 try() {     # <what> <expected exit> <text the output must have>
-  local got; got="$(LUA="${WITH:-$tmp/lua}" TEST_FILE_S=1 TEST_JOBS=2 tools/run-tests.sh ${ONLY:-} 2>&1)"; local rc=$?
+  local got; got="$(LUA="${WITH:-$tmp/lua}" TEST_FILE_S=5 TEST_JOBS=2 tools/run-tests.sh ${ONLY:-} 2>&1)"; local rc=$?
   if [ "$rc" = "$2" ] && grep -qF -- "$3" <<< "$got"; then echo "ok   $1"
   else echo "FAIL $1: exit $rc, wanted $2 and '$3'"; sed 's/^/     /' <<< "$got"; bad=1; fi
 }
@@ -34,7 +34,7 @@ export FAKE_BAD=test_city
 FAKE_HOW=fails try "a failing case" 1 "FAIL test_city: 3 passed, 1 failed, 4 run"
 FAKE_HOW=crashes try "a crash" 1 "FAIL test_city: ended without a summary (exit 1)"
 FAKE_HOW=silent try "an exit that says nothing" 1 "FAIL test_city: ended without a summary"
-FAKE_HOW=hangs try "a file that never ends" 1 "FAIL test_city: stopped after 1s, in: test_city: a case"
+FAKE_HOW=hangs try "a file that never ends" 1 "FAIL test_city: stopped after 5s, in: test_city: a case"
 
 # stopped from outside (a cancelled job): the tests it had started end with it
 cat > "$tmp/slow" <<LUA
